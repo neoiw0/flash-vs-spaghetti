@@ -1,0 +1,13 @@
+# 行尾与编码约定
+# 统一 LF：避免 Windows 检出后变成 CRLF，造成跨平台 diff 噪音与「恢复出来和原件不一致」
+* text=auto eol=lf
+
+# 二进制与产物不做行尾转换
+*.zip  binary
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.dll  binary
+
+# 证据与日志通常是原样捕获，不参与转换
+*.log  -text

@@ -1,0 +1,13 @@
+# 安装/测试/恢复过程中产生的本地文件
+*.bak-*
+*.rollback-*
+*.restore-*
+.flash-vs-spaghetti-install.json
+
+# 发布压缩包与校验文件由 GitHub Release 单独提供，不提交进源码仓库
+flash-vs-spaghetti-*.zip
+flash-vs-spaghetti-*.zip.sha256
+
+# 操作系统/编辑器噪声
+.DS_Store
+Thumbs.db

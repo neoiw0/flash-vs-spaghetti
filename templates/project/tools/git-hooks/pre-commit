@@ -1,0 +1,42 @@
+#!/bin/sh
+# 治理自检门（git pre-commit hook）
+#
+# 作用：每次提交前跑一次项目治理自检。不绿不许提交。
+# 为什么需要：没有机制的门禁等于没有门禁——文档写「记得跑」，实际没人跑。
+#
+# 安装（在仓库根执行一次）：
+#   cp tools/git-hooks/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# 卸载：删除 .git/hooks/pre-commit 即可。
+# 临时跳过（只在确实需要时用）：git commit --no-verify
+
+if ! command -v pwsh >/dev/null 2>&1; then
+    if [ "${GOVERNANCE_ALLOW_NO_PWSH:-0}" = "1" ]; then
+        echo "[governance] 未找到 pwsh；GOVERNANCE_ALLOW_NO_PWSH=1，已显式跳过治理自检。" >&2
+        exit 0
+    fi
+    echo "[governance] 未找到 pwsh，治理自检无法执行，提交已阻止。" >&2
+    echo "  安装 PowerShell 7 后重试；仅在明确接受风险时用 GOVERNANCE_ALLOW_NO_PWSH=1 临时跳过。" >&2
+    exit 1
+fi
+
+# 只检查当前轮活动卡：从台账「当前权威活动卡」读取，没有就只查基础项
+CARD=""
+if [ -f PROJECT-LEDGER.md ]; then
+    CARD=$(grep -m1 '^| 当前权威活动卡' PROJECT-LEDGER.md 2>/dev/null | awk -F'|' '{print $3}' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/`//g')
+fi
+
+if [ -n "$CARD" ] && [ -f "$CARD" ]; then
+    pwsh -NoProfile -File tools/verify-governance.ps1 -Root . -ActivityCard "$CARD"
+else
+    pwsh -NoProfile -File tools/verify-governance.ps1 -Root .
+fi
+
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+    echo "" >&2
+    echo "[governance] 治理自检未通过，提交已阻止。" >&2
+    echo "  修复后重试；确需跳过用：git commit --no-verify（请随后补跑）" >&2
+fi
+exit $STATUS
